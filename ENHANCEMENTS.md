@@ -1,5 +1,7 @@
 # Sumi: enhancement plan
 
+> **Note (2026-12-03, before publishing):** the captured reference code, the beautified copies of it and the screenshots that showed the reference site were moved out of this repository, and the history was rewritten. Paths to them and commit hashes quoted below may no longer resolve.
+
 Written 2026-12-03 after reading the whole project (`README.md`, `notes/AUDIT.md`, `replica/*`) and rendering the replica in headless Chromium at 1440×900 @2x.
 
 ## 1. Current state
