@@ -85,8 +85,19 @@
     if (k.type === 'color' && k.dark) CFG[k.key + 'Dark'] = k.dark;
   });
 
+  // Colours must be #rgb or #rrggbb; anything else is ignored rather than
+  // turning into NaN strings on the canvas.
+  const parseHex = (raw) => {
+    const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(raw || '').trim());
+    return m ? '#' + m[1].toLowerCase() : null;
+  };
   const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
   KNOBS.forEach((k) => {
+    // Dark-mode colour variants travel as <key>Dark.
+    if (k.type === 'color' && k.dark && hash.has(k.key + 'Dark')) {
+      const hex = parseHex(hash.get(k.key + 'Dark'));
+      if (hex) CFG[k.key + 'Dark'] = hex;
+    }
     if (!hash.has(k.key)) return;
     const raw = hash.get(k.key);
     if (k.type === 'float') {
@@ -97,7 +108,8 @@
     } else if (k.type === 'toggle') {
       CFG[k.key] = raw === 'true';
     } else if (k.type === 'color') {
-      CFG[k.key] = raw.startsWith('#') ? raw : '#' + raw;
+      const hex = parseHex(raw);
+      if (hex) CFG[k.key] = hex;
     } else {
       CFG[k.key] = raw.replace(/[<>]/g, '').replace(/[\r\n\t]/g, ' ').slice(0, k.max || 40);
     }
@@ -1037,8 +1049,9 @@
     const h = new URLSearchParams();
     KNOBS.forEach((k) => {
       const v = CFG[k.key];
+      if (k.type === 'color' && k.dark && CFG[k.key + 'Dark'] !== k.dark) h.set(k.key + 'Dark', CFG[k.key + 'Dark']);
       if (v === k.def) return;
-      h.set(k.key, typeof v === 'boolean' ? String(v) : String(v));
+      h.set(k.key, String(v));
     });
     history.replaceState(null, '', '#' + h.toString());
   }
@@ -1189,7 +1202,7 @@
     note.className = 'note';
     note.textContent = 'Type in the box and they make room — click the water for a ripple.';
     panel.appendChild(note);
-    const changed = KNOBS.filter((k) => CFG[k.key] !== k.def).length;
+    const changed = KNOBS.filter((k) => CFG[k.key] !== k.def || (k.type === 'color' && k.dark && CFG[k.key + 'Dark'] !== k.dark)).length;
     document.getElementById('paramState').textContent = changed + ' changed';
   }
   buildPanel();
