@@ -119,7 +119,13 @@
   const rgbStr = (hex) => hex2rgb(hex).join(', ');
   const rgba = (hex, a) => 'rgba(' + rgbStr(hex) + ', ' + a.toFixed(3) + ')';
 
+  let palCache = null;
   function palette() {
+    if (palCache) return palCache;
+    palCache = makePalette();
+    return palCache;
+  }
+  function makePalette() {
     const d = darkMode();
     let white = cv('koiWhite'), red = cv('koiRed'), gold = cv('koiGold'), black = cv('koiBlack');
     if (!CFG.colorful) {
@@ -169,10 +175,25 @@
   const selSpeed = document.getElementById('selSpeed');
   const selSpecies = document.getElementById('selSpecies');
   let W = 0, H = 0, dpr = 1, S = 110, CW = 8, CH = 12, fontSize = 9;
-  let cols = 0, rows = 0, cov, cnt, q, pal, eyeFlag;
+  let cols = 0, rows = 0, cov, cnt, q, pal, eyeFlag, stamp, blur, stampGen = 0;
   let atlasCanvas = null, atlasBitmap = null, atlasCols = 1, tileW = 1, tileH = 1;
   let glyphTiles = [], atlasGen = 0;
 
+  // The atlas (~5,000 tinted tiles, ~10 ms) depends only on cell geometry, the
+  // glyph set and the swimmer colours; rebuild it only when one of those changes.
+  const ATLAS_KEYS = ['appearance', 'cell', 'cellRatio', 'gap', 'radius', 'glyphSize', 'ramp', 'eye', 'colorful',
+    'low', 'koiWhite', 'koiRed', 'koiGold', 'koiBlack', 'speck', 'wakeInk', 'sharkGrey', 'sharkPale', 'sharkDark',
+    'orcaWhite', 'orcaBlack', 'orcaGrey', 'mantaDark', 'mantaPale', 'turtleShell', 'turtleSkin', 'jellyBell', 'jellyRim'];
+  let atlasSig = '';
+  function atlasSignature() {
+    return [dpr, CW, CH, fontSize, darkMode()].concat(ATLAS_KEYS.map((k) => CFG[k] + '/' + CFG[k + 'Dark'])).join('|');
+  }
+  function ensureAtlas(force) {
+    const sig = atlasSignature();
+    if (!force && sig === atlasSig && atlasCanvas) return;
+    atlasSig = sig;
+    buildAtlas();
+  }
   function buildAtlas() {
     const P = palette();
     const ramp = Array.from(String(CFG.ramp || '.').replace(/\s/g, '')).slice(0, 40);
@@ -278,7 +299,8 @@
     });
     codeSnippet.textContent = '<shoal-sea appearance="' + CFG.appearance + '" wake="' + CFG.wake
       + '" bubbles="' + CFG.bubbles + '" koi="' + Math.round(CFG.koi) + '"></shoal-sea>';
-    buildAtlas();
+    palCache = null;
+    ensureAtlas();
   }
 
   function resize() {
@@ -299,6 +321,8 @@
     q = new Float32Array(cols * rows);
     pal = new Uint8Array(cols * rows);
     eyeFlag = new Uint8Array(cols * rows);
+    stamp = new Uint32Array(cols * rows);
+    blur = new Float32Array(cols * rows);
     const vw = Math.max(0.7 * Math.min(CFG.boxWidth, W * 0.82), 0.4 * W);
     const vh = Math.max(160, 0.34 * H);
     pond.style.setProperty('--vw', vw + 'px');
@@ -341,6 +365,13 @@
     }
     return 0.03;
   }
+  function finAt(t, a, ax, ay, dir, rad, base, amp) {
+    const px = ax + Math.cos(dir) * 0.04, py = ay + Math.sin(dir) * 0.04;
+    const dx = t - px, dy = a - py;
+    if (dx > rad || dx < -rad || dy > rad || dy < -rad) return 0;
+    const d = Math.sqrt(dx * dx + dy * dy);
+    return d < rad ? base + amp * (1 - d / rad) : 0;
+  }
   function coverage(t, a, phase, sp) {
     sp = sp || 'koi';
     let o = 0;
@@ -351,14 +382,9 @@
       if (qq < 1) o = 0.2 + 0.62 * Math.pow(Math.sqrt(1 - qq * qq), 0.7);
       if (sp === 'koi' && t > 0.28 && t < 0.62 && Math.abs(a) < 0.022) o += 0.08 * Math.sin(Math.PI * (t - 0.28) / 0.34);
     }
-    const fin = (ax, ay, dir, rad, base, amp) => {
-      const px = ax + Math.cos(dir) * 0.04, py = ay + Math.sin(dir) * 0.04;
-      const d = Math.hypot(t - px, a - py);
-      if (d < rad) o = Math.max(o, base + amp * (1 - d / rad));
-    };
     if (sp === 'koi') {
-      fin(0.16, 0.10, 0.95 + 0.25 * Math.sin(phase * CFG.flap), 0.055, 0.16, 0.22);
-      fin(0.46, 0.08, 0.85 - 0.2 * Math.sin(phase * CFG.flap), 0.032, 0.15, 0.18);
+      o = Math.max(o, finAt(t, a, 0.16, 0.10, 0.95 + 0.25 * Math.sin(phase * CFG.flap), 0.055, 0.16, 0.22));
+      o = Math.max(o, finAt(t, a, 0.46, 0.08, 0.85 - 0.2 * Math.sin(phase * CFG.flap), 0.032, 0.15, 0.18));
       if (t >= 0.74 && t < 1.07) {
         const u = (t - 0.74) / 0.33;
         const h = 0.032 + 0.23 * Math.pow(u, 0.8) * (1 - 0.18 * u);
@@ -367,7 +393,7 @@
         }
       }
     } else if (sp === 'shark') {
-      fin(0.28, -0.09, -0.5 + 0.2 * Math.sin(phase * CFG.flap), 0.09, 0.14, 0.2);
+      o = Math.max(o, finAt(t, a, 0.28, -0.09, -0.5 + 0.2 * Math.sin(phase * CFG.flap), 0.09, 0.14, 0.2));
       if (t > 0.32 && t < 0.58) {
         const u = (t - 0.32) / 0.26;
         const edge = -0.1 - 0.22 * Math.sin(Math.PI * u);
@@ -379,7 +405,7 @@
         if (Math.abs(a) < h && Math.abs(a) > 0.02 + 0.12 * u) o = Math.max(o, 0.18 + 0.16 * (1 - Math.abs(a) / h));
       }
     } else if (sp === 'orca') {
-      fin(0.24, -0.12, -0.7 + 0.15 * Math.sin(phase * CFG.flap), 0.1, 0.16, 0.2);
+      o = Math.max(o, finAt(t, a, 0.24, -0.12, -0.7 + 0.15 * Math.sin(phase * CFG.flap), 0.1, 0.16, 0.2));
       if (t > 0.36 && t < 0.56) {
         const u = (t - 0.36) / 0.2;
         const edge = -0.16 - 0.24 * Math.sin(Math.PI * u);
@@ -412,10 +438,10 @@
         o = Math.max(o, 0.2 + 0.32 * Math.pow(Math.sin(Math.PI * t / 0.5), 0.6));
       }
       if (t > 0.46) {
-        [-0.26, -0.13, 0, 0.13, 0.26].forEach((strand, i) => {
+        for (let i = 0; i < 5; i++) {
           const sway = 0.05 * Math.sin(phase * 0.8 + i * 0.9 + t * 6);
-          if (Math.abs(a - strand - sway) < 0.022) o = Math.max(o, 0.16 + 0.12 * (1 - (t - 0.46) / 0.74));
-        });
+          if (Math.abs(a - (i - 2) * 0.13 - sway) < 0.022) o = Math.max(o, 0.16 + 0.12 * (1 - (t - 0.46) / 0.74));
+        }
       }
     }
     return clamp(o * 1.2, 0, 1);
@@ -765,7 +791,12 @@
       p.vy -= (p.kind === 2 ? 3 : 0) * dt;
       p.age += dt;
     });
-    particles = particles.filter((p) => p.age < p.life && p.x > -20 && p.x < W + 20 && p.y > -20 && p.y < H + 20);
+    let live = 0;
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      if (p.age < p.life && p.x > -20 && p.x < W + 20 && p.y > -20 && p.y < H + 20) particles[live++] = p;
+    }
+    particles.length = live;
     ripples.forEach((r) => { r.radius += CFG.rippleSpeed * dt; r.age += dt; });
     ripples = ripples.filter((r) => r.age < 2.2);
   }
@@ -783,16 +814,19 @@
   }
 
   function draw() {
-    if (!atlasCanvas) buildAtlas();
+    if (!atlasCanvas) ensureAtlas();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = false;
-    cov.fill(0); cnt.fill(0); pal.fill(0); eyeFlag.fill(0);
+    // q and blur are read in a margin around this frame's bounds; clear them so
+    // last frame's values cannot leave ghost tiles.
+    cov.fill(0); cnt.fill(0); pal.fill(0); eyeFlag.fill(0); q.fill(0); blur.fill(0);
     let mnx = cols, mxx = 0, mny = rows, mxy = 0;
     const touch = (c, r) => { if (c < mnx) mnx = c; if (c > mxx) mxx = c; if (r < mny) mny = r; if (r > mxy) mxy = r; };
 
     koi.forEach((k) => {
       const kS = k.S || S;
+      if (++stampGen > 0xfffffff0) { stampGen = 1; stamp.fill(0); }
       const eyeT = ({ koi: 0.065, shark: 0.05, orca: 0.09, manta: 0.08, turtle: 0.08, jelly: -1 })[k.species] ?? 0.065;
       const eyeA = k.species === 'shark' ? 0.05 : k.species === 'manta' ? 0.12 : k.species === 'turtle' ? 0.06 : 0.07;
       const lat = k.species === 'manta' ? 0.92 : k.species === 'turtle' ? 0.65 : 0.45;
@@ -813,7 +847,8 @@
           const col = Math.floor(x / CW) + 1, row = Math.floor(y / CH) + 1;
           if (col < 0 || row < 0 || col >= cols || row >= rows) continue;
           const idx = row * cols + col;
-          cov[idx] += c; cnt[idx] += 1; pal[idx] = paintIndex(k.species, k.breed, t, a, k.seed);
+          cov[idx] += c; cnt[idx] += 1;
+          if (stamp[idx] !== stampGen) { stamp[idx] = stampGen; pal[idx] = paintIndex(k.species, k.breed, t, a, k.seed); }
           if (eyeT >= 0 && Math.abs(t - eyeT) < 0.035 && Math.abs(a - eyeA) < 0.045) eyeFlag[idx] = 1;
           touch(col, row);
         }
@@ -829,7 +864,6 @@
         q[i] = cnt[i] > 0 ? Math.min(1, cov[i] / Math.max(cnt[i], divisor)) : 0;
       }
     }
-    const blur = new Float32Array(cols * rows);
     for (let r = mny; r <= mxy; r++) {
       if (r < 1 || r >= rows - 1) continue;
       for (let c = mnx; c <= mxx; c++) {
@@ -931,7 +965,7 @@
     });
     if (selected) {
       ctx.save();
-      ctx.strokeStyle = palette().dark ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.45)';
+      ctx.strokeStyle = P.dark ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.45)';
       ctx.setLineDash([3, 5]);
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -1118,8 +1152,8 @@
   buildPanel();
   applyPage();
   if (document.fonts) {
-    document.fonts.ready.then(() => buildAtlas());
-    document.fonts.load('12px "Shoal Mono"').then(() => buildAtlas()).catch(() => {});
+    document.fonts.ready.then(() => ensureAtlas(true));
+    document.fonts.load('12px "Shoal Mono"').then(() => ensureAtlas(true)).catch(() => {});
   }
 
   pond.addEventListener('pointermove', (e) => {
