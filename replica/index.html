@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shoal — letters that make room (local study)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-appearance="light">
+  <header class="topbar">
+    <span class="brand">MetalForge <span class="slash">/</span> Shoal</span>
+    <div class="tabs">
+      <button class="tab on" id="tabPreview">Preview</button>
+      <button class="tab" id="tabCode">Code</button>
+    </div>
+    <button class="share" id="shareLink">Copy share link</button>
+  </header>
+
+  <main class="layout">
+    <section class="codeview" id="codeView" hidden>
+      <h2>One line of HTML</h2>
+      <p>Drop this into any page. The parameters mirror the ones on the right.</p>
+      <pre><code id="codeSnippet"></code></pre>
+      <button class="copycode" id="copyCode">Copy code</button>
+    </section>
+    <div class="pond" id="pond">
+      <div class="caustics"></div>
+      <canvas id="sea"></canvas>
+      <div class="veil"></div>
+      <div class="hero">
+        <h1>Ask the pond.</h1>
+        <div class="card" id="card">
+          <textarea id="prompt" rows="1" placeholder="Start typing — they'll make room…" spellcheck="false"></textarea>
+          <div class="card-foot">
+            <span class="hint">esc clear · ↵ ask</span>
+            <button class="send" id="send" aria-label="Ask">↑</button>
+          </div>
+        </div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="selpanel" id="selPanel" hidden>
+        <div class="selhead"><span id="selName"></span><button id="selClose" aria-label="Close">×</button></div>
+        <label>Speed <input id="selSpeed" type="range" min="0.3" max="2.5" step="0.05" value="1"></label>
+        <label>Species <select id="selSpecies"><option>koi</option><option>shark</option><option>orca</option><option>manta</option><option>turtle</option><option>jelly</option></select></label>
+      </div>
+    </div>
+
+    <aside class="params" id="params"></aside>
+  </main>
+
+  <div class="hud" id="hud" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
