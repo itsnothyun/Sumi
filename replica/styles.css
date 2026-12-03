@@ -57,7 +57,8 @@ body {
   padding: 0 20px; border-bottom: 1px solid #1c1c1c;
   font-size: 13px;
 }
-.brand { font-weight: 600; letter-spacing: -0.01em; }
+.brand { font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.share { white-space: nowrap; }
 .slash { color: #555; margin: 0 4px; }
 .brand-sub { color: #8a8a86; font-weight: 400; }
 .tabs { display: flex; gap: 2px; background: #1c1c1c; border-radius: 999px; padding: 3px; }
@@ -255,3 +256,10 @@ body[data-appearance="dark"] .send { background: rgba(255,255,255,.04); }
 body.calm .caustics { animation: none; }
 body.calm .card.sending { animation: none; }
 body.calm .chip:hover, body.calm .send:hover, body.calm .send:active { transform: none; }
+
+@media (max-width: 600px) {
+  .topbar { padding: 0 16px; gap: 10px; }
+  .brand-sub, .topbar .slash, #shareLink { display: none; } /* the panel has its own share button */
+  .tab { padding: 5px 14px; }
+  .layout { padding: 16px; }
+}
