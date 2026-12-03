@@ -1,8 +1,6 @@
 <p align="center">
-  <img src="docs/brand/icon.png" width="128" height="128" alt="Sumi icon">
+  <img src="docs/brand/header.png" width="640" alt="Sumi: icon and dot-matrix name">
 </p>
-
-<h1 align="center">Sumi</h1>
 
 <p align="center">A pond of fish drawn in letters that swim around the page and make room while you type.</p>
 
@@ -49,10 +47,11 @@ Add `?debug` to the URL (or press Ctrl+Shift+D) for the HUD.
 | Path | What it holds |
 |---|---|
 | `replica/` | The app: `index.html`, `styles.css`, `app.js` (engine, panel and state), `assets/fonts/` (Geist, Geist Mono and their OFL licence) |
+| `replica/icons/` | Favicon and touch icons generated from `docs/brand/icon.svg` |
 | `ENHANCEMENTS.md` | Current state, ranked improvements, researched libraries, what was built and open decisions |
 | `notes/AUDIT.md` | Our written analysis of how a letter-drawn pond works, with the parameters we matched |
 | `notes/enhance-2026-12-03/` | Screenshots of the current version |
-| `docs/brand/` | App icon: `icon.png` and the generated options it was picked from |
+| `docs/brand/` | Icon masters (`symbol.svg`, `icon.svg`, `icon-full-bleed.svg`), `icon.png` (1024), `header.png`, `concepts.png` (the three concepts and why one was chosen) and `explorations/` (earlier image-model sketches) |
 
 ## Credits and licences
 
@@ -62,4 +61,4 @@ Add `?debug` to the URL (or press Ctrl+Shift+D) for the HUD.
 - **Inspiration**: the Shoal demo at metalforge.xyz/shoal. Sumi is an independent rebuild; this
   repository contains none of that site's code, fonts or images. The captured material we studied is
   not ours to redistribute and is kept out of the repository.
-- The icon was drawn as SVG in our dot-matrix style (see `docs/brand/`).
+- The icon is our own dot-matrix drawing, built as SVG following the [logo-design skill](https://github.com/kaankiziltug/logo-design-skill) (MIT); see `docs/brand/`.
