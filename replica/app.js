@@ -45,7 +45,7 @@
     { key: 'fringe', label: 'Edge specks', group: 'Look', type: 'float', min: 0, max: 1, step: 0.01, def: 0.32 },
     { key: 'shimmer', label: 'Letter shimmer', group: 'Look', type: 'float', min: 0, max: 1, step: 0.01, def: 0.14 },
     { key: 'grain', label: 'Grain', group: 'Look', type: 'float', min: 0, max: 0.4, step: 0.01, def: 0.06 },
-    { key: 'colorful', label: 'Colourful', group: 'Colours', type: 'toggle', def: true },
+    { key: 'colorful', label: 'Colourful', group: 'Colours', type: 'toggle', def: false },
     { key: 'low', label: 'Faint cell', group: 'Colours', type: 'color', def: '#d9dae1', dark: '#262626' },
     { key: 'koiWhite', label: 'Koi white', group: 'Colours', type: 'color', def: '#f2ebdf', dark: '#efe8dc' },
     { key: 'koiRed', label: 'Koi red', group: 'Colours', type: 'color', def: '#d23e24', dark: '#ff6347' },
@@ -135,36 +135,38 @@
   function makePalette() {
     const d = darkMode();
     let white = cv('koiWhite'), red = cv('koiRed'), gold = cv('koiGold'), black = cv('koiBlack');
+    // Monochrome (the default): sumi ink on paper, neutral greys with no hue.
     if (!CFG.colorful) {
-      white = d ? '#e8e8e4' : '#e9e9e6';
-      red = d ? '#9a9ca3' : '#7d7f86';
-      gold = d ? '#d2d1ca' : '#a8a7a0';
-      black = d ? '#4b4c52' : '#2b2c31';
+      white = d ? '#e4e3df' : '#ecebe7';
+      red = d ? '#8c8a85' : '#77756f';
+      gold = d ? '#c4c2bb' : '#b0aea7';
+      black = d ? '#4b4a47' : '#2a2926';
     }
     let sg = cv('sharkGrey'), sp2 = cv('sharkPale'), sd = cv('sharkDark');
     let ow = cv('orcaWhite'), ob = cv('orcaBlack'), og = cv('orcaGrey');
     if (!CFG.colorful) {
-      sg = d ? '#5a5f66' : '#888b90'; sp2 = d ? '#c2c5c8' : '#e2e3e1'; sd = d ? '#33363b' : '#55585d';
-      ow = d ? '#d3d4d2' : '#ececea'; ob = d ? '#3e4146' : '#2e3034'; og = d ? '#6b6e73' : '#929497';
+      sg = d ? '#5d5d5b' : '#8a8a87'; sp2 = d ? '#c4c4c1' : '#e4e4e1'; sd = d ? '#363634' : '#55554f';
+      ow = d ? '#d4d4d1' : '#ededea'; ob = d ? '#3f3f3d' : '#2d2d2b'; og = d ? '#6c6c69' : '#93938f';
     }
     let md = cv('mantaDark'), mp = cv('mantaPale');
     let ts = cv('turtleShell'), tk = cv('turtleSkin');
     let jb = cv('jellyBell'), jr = cv('jellyRim');
     if (!CFG.colorful) {
-      md = d ? '#3b4552' : '#5c6b78'; mp = d ? '#b4bfc4' : '#dcdfe0';
-      ts = d ? '#4b5544' : '#6d7467'; tk = d ? '#737b6a' : '#a5a99c';
-      jb = d ? '#7e7c9c' : '#b8b8c6'; jr = d ? '#aca8c2' : '#dedde5';
+      md = d ? '#40403e' : '#5f5f5b'; mp = d ? '#b8b8b4' : '#dddddb';
+      ts = d ? '#4c4c49' : '#6e6e69'; tk = d ? '#767672' : '#a6a6a1';
+      jb = d ? '#7f7f7c' : '#b9b9b5'; jr = d ? '#acaca8' : '#dfdfdb';
     }
     const koi = [white, red, black, gold];
     const shark = [sg, sp2, sd, mixHex(sg, sp2, 0.45)];
     const orca = [ow, ob, og, mixHex(ow, ob, 0.55)];
     const manta = [md, mp, mixHex(md, mp, 0.35), mixHex(md, mp, 0.7)];
-    const turtle = [ts, tk, mixHex(ts, tk, 0.3), mixHex(ts, '#202820', 0.35)];
+    const turtle = [ts, tk, mixHex(ts, tk, 0.3), mixHex(ts, CFG.colorful ? '#202820' : '#22221f', 0.35)];
     const jelly = [jb, jr, mixHex(jb, jr, 0.4), mixHex(jb, '#ffffff', 0.5)];
     return {
       koi, shark, orca, manta, turtle, jelly,
       pals: koi.concat(shark, orca, manta, turtle, jelly),
-      low: cv('low'), black, white, speck: cv('speck'), wake: cv('wakeInk'), dark: d,
+      low: cv('low'), black, white, speck: cv('speck'),
+      wake: CFG.colorful ? cv('wakeInk') : (d ? '#3c3c3a' : '#b1b1ad'), dark: d,
     };
   }
 
@@ -281,6 +283,7 @@
   function applyPage() {
     document.body.dataset.appearance = darkMode() ? 'dark' : 'light';
     document.body.classList.toggle('calm', calm());
+    document.body.classList.toggle('colorful', !!CFG.colorful);
     const style = document.body.style;
     style.setProperty('--ground', cv('ground'));
     style.setProperty('--grid', cv('grid'));
@@ -1040,8 +1043,9 @@
   }
 
   const PRESETS = [
-    { name: 'Original', values: { appearance: 'light', colorful: true, ramp: ':;+*xzXZ%#&@', eye: 'o', wake: 0.8, bubbles: 0.5, lightAngle: 315, koi: 5 } },
-    { name: 'Golden hour', values: { appearance: 'light', koiGold: '#e0931a', lightAngle: 210, wake: 1.2, bubbles: 1, relief: 0.9, koi: 5 } },
+    { name: 'Ink', values: { appearance: 'auto', colorful: false, ramp: ':;+*xzXZ%#&@', eye: 'o', wake: 0.8, bubbles: 0.5, lightAngle: 315, koi: 5 } },
+    { name: 'Colour', values: { appearance: 'light', colorful: true, ramp: ':;+*xzXZ%#&@', eye: 'o', wake: 0.8, bubbles: 0.5, lightAngle: 315, koi: 5 } },
+    { name: 'Golden hour', values: { appearance: 'light', colorful: true, koiGold: '#e0931a', lightAngle: 210, wake: 1.2, bubbles: 1, relief: 0.9, koi: 5 } },
     { name: 'Midnight', values: { appearance: 'dark', colorful: true, lightAngle: 45, wake: 0.7, bubbles: 1.1, koi: 6 } },
     { name: 'Muted', values: { appearance: 'light', colorful: false, relief: 0.5, fringe: 0.2, koi: 5 } },
     { name: 'Sharks', values: { appearance: 'light', species: 'shark', koi: 4, size: 1, speed: 1.15, wake: 1.2, bubbles: 0.4, lightAngle: 300 } },
