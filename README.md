@@ -5,7 +5,7 @@
 <p align="center">A pond of fish drawn in letters that swim around the page and make room while you type.</p>
 
 <p align="center">
-  <img src="notes/enhance-2026-12-03/after-default.png" width="820" alt="Sumi: monochrome letter-koi around the 'Ask the pond.' prompt, with the parameter panel on the right">
+  <img src="docs/screenshots/light.png" width="820" alt="Sumi: monochrome letter-koi around the 'Write in the water.' prompt, with the parameter panel on the right">
 </p>
 
 ## What it is
@@ -27,9 +27,7 @@ the Shoal demo at metalforge.xyz/shoal and became our own rebuild in `replica/`:
 The text box is a prop: pressing Enter sends a ripple through the pond and calls an optional `onAsk` hook. Nothing is sent over the network.
 
 <p align="center">
-  <img src="notes/enhance-2026-12-03/after-dark.png" width="400" alt="Sumi in dark mode">
-  &nbsp;
-  <img src="notes/enhance-2026-12-03/after-mixed.png" width="400" alt="Sumi with mixed species">
+  <img src="docs/screenshots/dark-mixed.png" width="820" alt="Sumi in dark mode with mixed creatures">
 </p>
 
 ## Run it
@@ -50,7 +48,8 @@ Add `?debug` to the URL (or press Ctrl+Shift+D) for the HUD.
 | `replica/icons/` | Favicon and touch icons generated from `docs/brand/icon.svg` |
 | `ENHANCEMENTS.md` | Current state, ranked improvements, researched libraries, what was built and open decisions |
 | `notes/AUDIT.md` | Our written analysis of how a letter-drawn pond works, with the parameters we matched |
-| `notes/enhance-2026-12-03/` | Screenshots of the current version |
+| `docs/screenshots/` | Screenshots of the current version |
+| `notes/enhance-2026-12-03/` | Screenshots from the enhancement pass |
 | `docs/brand/` | Icon masters (`symbol.svg`, `icon.svg`, `icon-full-bleed.svg`), `icon.png` (1024), `header.png`, `concepts.png` (the three concepts and why one was chosen) and `explorations/` (earlier image-model sketches) |
 
 ## Credits and licences
