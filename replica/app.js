@@ -534,6 +534,57 @@
     return { x: p.x, y: p.y, tx: 0, ty: 0 };
   }
 
+  // Swimming midline. The body follows the head's path (hist) and a travelling
+  // wave rides on top of it: lateral offset A(c)*sin(phase - K*c) along body
+  // fraction c, with a quadratic envelope that is small behind the head and
+  // largest at the tail (Videler & Hess 1984), and a little under one wave per
+  // body length (Lighthill 1960). WAVE scales it per species: seen from above,
+  // orcas, mantas, turtles and jellies do not swim by bending sideways.
+  const WAVE = { koi: 1, shark: 0.8, orca: 0.12, manta: 0, turtle: 0, jelly: 0 };
+  const WAVE_K = 5.4;
+  let spX = new Float32Array(256), spY = new Float32Array(256);
+  let spTx = new Float32Array(256), spTy = new Float32Array(256);
+  function buildSpine(k, kS, s0, ds, n) {
+    if (n > spX.length) {
+      spX = new Float32Array(n); spY = new Float32Array(n);
+      spTx = new Float32Array(n); spTy = new Float32Array(n);
+    }
+    const h = k.hist, last = h.length - 1;
+    let seg = 0, acc = 0, segLen = last > 0 ? (Math.hypot(h[0].x - h[1].x, h[0].y - h[1].y) || 1) : 1;
+    for (let j = 0; j < n; j++) {
+      const s = Math.max(0, s0 + j * ds);
+      while (seg < last && acc + segLen < s) {
+        acc += segLen; seg++;
+        if (seg < last) segLen = Math.hypot(h[seg].x - h[seg + 1].x, h[seg].y - h[seg + 1].y) || 1;
+      }
+      if (seg >= last) { spX[j] = h[last].x; spY[j] = h[last].y; continue; }
+      const u = (s - acc) / segLen, A = h[seg], B = h[seg + 1];
+      spX[j] = A.x + (B.x - A.x) * u; spY[j] = A.y + (B.y - A.y) * u;
+    }
+    const tangents = () => {
+      for (let j = 0; j < n; j++) {
+        const a = Math.max(0, j - 1), b = Math.min(n - 1, j + 1);
+        let tx = spX[a] - spX[b], ty = spY[a] - spY[b];
+        const d = Math.hypot(tx, ty);
+        if (d < 1e-4) { tx = Math.cos(k.ang); ty = Math.sin(k.ang); } else { tx /= d; ty /= d; }
+        spTx[j] = tx; spTy[j] = ty;
+      }
+    };
+    tangents();
+    const w = (WAVE[k.species] || 0) * CFG.flap;
+    if (w > 0) {
+      const amp = w * kS * (0.85 + 0.6 * k.boost);
+      for (let j = 0; j < n; j++) {
+        const c = clamp((s0 + j * ds) / kS, 0, 1.1);
+        const env = 0.02 - 0.08 * c + 0.16 * c * c;
+        const off = amp * env * Math.sin(k.phase - WAVE_K * c);
+        spX[j] -= spTy[j] * off; spY[j] += spTx[j] * off;
+      }
+      tangents();
+    }
+    return n;
+  }
+
   function step(dt) {
     time += dt;
     const watched = CFG.watch ? document.querySelector(CFG.watch) : null;
@@ -608,7 +659,9 @@
       }
 
       k.boost += (boostTarget - k.boost) * Math.min(1, 2.5 * dt);
-      const z = k.sp * CFG.speed * (1 + k.boost);
+      const wv = WAVE[k.species] || 0;
+      // Each half tail-beat pushes; speed surges slightly with it.
+      const z = k.sp * CFG.speed * (1 + k.boost) * (1 + 0.07 * wv * Math.min(1, CFG.flap) * Math.sin(2 * k.phase));
       const margin = (0.27 + 2 * 0.05 * CFG.flap) * Sx + 1;
       if (k.x < margin) { fx += (margin - k.x) / margin * 3; wall = true; }
       if (k.x > W - margin) { fx -= (k.x - (W - margin)) / margin * 3; wall = true; }
@@ -669,7 +722,14 @@
       k.y += Math.sin(k.ang) * z * dt;
       k.x = clamp(k.x, 4, W - 4);
       k.y = clamp(k.y, 4, H - 4);
-      k.phase += 2.8 * dt * (0.7 + 0.3 * CFG.speed) * (1 + 0.7 * k.boost);
+      if (wv > 0) {
+        // Tail-beat frequency follows speed at a Strouhal-like ratio (f*A/U ~ 0.3),
+        // over a resting beat so slow fish still swim rather than drift.
+        const tailSpan = 0.2 * Sx * (0.85 + 0.6 * k.boost);
+        k.phase += TAU * dt * (0.45 + 0.3 * z / Math.max(1, tailSpan));
+      } else {
+        k.phase += 2.8 * dt * (0.7 + 0.3 * CFG.speed) * (1 + 0.7 * k.boost);
+      }
 
       const stepLen = Math.max(2, 1.07 * Sx / 60);
       const h0 = k.hist[0];
@@ -740,13 +800,16 @@
       // sparser sampling leaves cells under the edge threshold and breaks bodies apart.
       const stepPx = 0.5 * Math.min(CW, CH);
       const latStep = stepPx / kS;
-      for (let s = -0.03 * kS; s <= 1.07 * kS; s += stepPx) {
+      const s0 = -0.03 * kS;
+      const n = buildSpine(k, kS, s0, stepPx, Math.floor((1.1 * kS) / stepPx) + 1);
+      for (let j = 0; j < n; j++) {
+        const s = s0 + j * stepPx;
         const t = s / kS;
-        const sp = spineAt(k.hist, Math.max(0, s));
+        const px = spX[j], py = spY[j], tx = spTx[j], ty = spTy[j];
         for (let a = -lat; a <= lat + 0.001; a += latStep) {
           const c = coverage(t, a, k.phase, k.species);
           if (c <= 0) continue;
-          const x = sp.x - sp.ty * a * kS, y = sp.y + sp.tx * a * kS;
+          const x = px - ty * a * kS, y = py + tx * a * kS;
           const col = Math.floor(x / CW) + 1, row = Math.floor(y / CH) + 1;
           if (col < 0 || row < 0 || col >= cols || row >= rows) continue;
           const idx = row * cols + col;
