@@ -221,7 +221,7 @@
     a.clearRect(0, 0, atlasCanvas.width, atlasCanvas.height);
     a.textAlign = 'center';
     a.textBaseline = 'middle';
-    a.font = (fontSize * dpr) + 'px "Shoal Mono", ui-monospace, monospace';
+    a.font = (fontSize * dpr) + 'px "Geist Mono", ui-monospace, monospace';
     const gap = CFG.gap / 2 * dpr;
     const rad = Math.min(CFG.radius * dpr, Math.max(0, (tileW - 2 * gap) / 2));
     const put = (idx, bg, fg, glyph, square) => {
@@ -308,8 +308,8 @@
       b.addEventListener('click', () => { prompt.value = text; lastTyping = time; prompt.focus(); });
       chipsEl.appendChild(b);
     });
-    codeSnippet.textContent = '<shoal-sea appearance="' + CFG.appearance + '" wake="' + CFG.wake
-      + '" bubbles="' + CFG.bubbles + '" koi="' + Math.round(CFG.koi) + '"></shoal-sea>';
+    codeSnippet.textContent = '<sumi-pond appearance="' + CFG.appearance + '" wake="' + CFG.wake
+      + '" bubbles="' + CFG.bubbles + '" koi="' + Math.round(CFG.koi) + '"></sumi-pond>';
     palCache = null;
     ensureAtlas();
   }
@@ -1176,7 +1176,7 @@
   applyPage();
   if (document.fonts) {
     document.fonts.ready.then(() => ensureAtlas(true));
-    document.fonts.load('12px "Shoal Mono"').then(() => ensureAtlas(true)).catch(() => {});
+    document.fonts.load('12px "Geist Mono"').then(() => ensureAtlas(true)).catch(() => {});
   }
 
   pond.addEventListener('pointermove', (e) => {
