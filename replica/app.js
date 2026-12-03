@@ -68,6 +68,7 @@
     { key: 'wake', label: 'Wake', group: 'Motion', type: 'float', min: 0, max: 2, step: 0.05, def: 0.8 },
     { key: 'wakeLife', label: 'Wake lasts', group: 'Motion', type: 'float', min: 0.5, max: 8, step: 0.1, def: 3.2 },
     { key: 'bubbles', label: 'Bubbles', group: 'Motion', type: 'float', min: 0, max: 2, step: 0.05, def: 0.5 },
+    { key: 'motion', label: 'Motion', group: 'Motion', type: 'select', options: ['auto', 'full', 'calm'], def: 'auto' },
     { key: 'makeRoom', label: 'Make room while typing', group: 'Hand', type: 'toggle', def: true },
     { key: 'returnDelay', label: 'Come back after', group: 'Hand', type: 'float', min: 0.3, max: 6, step: 0.1, def: 1.6 },
     { key: 'room', label: 'Room around the words', group: 'Hand', type: 'float', min: 0, max: 200, step: 2, def: 70 },
@@ -102,6 +103,12 @@
     }
   });
 
+  // Calm motion: on when the system asks for reduced motion (motion=auto) or
+  // when chosen. Swimmers move at under half speed, letters stop flickering,
+  // and clicks no longer throw ripples (WCAG 2.3.3).
+  const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = () => CFG.motion === 'calm' || (CFG.motion === 'auto' && reduceMQ.matches);
+  const CALM_TIME = 0.4;
   const darkMode = () => CFG.appearance === 'dark' || (CFG.appearance === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   const cv = (key) => darkMode() && CFG[key + 'Dark'] !== undefined ? CFG[key + 'Dark'] : CFG[key];
 
@@ -273,6 +280,7 @@
 
   function applyPage() {
     document.body.dataset.appearance = darkMode() ? 'dark' : 'light';
+    document.body.classList.toggle('calm', calm());
     const style = document.body.style;
     style.setProperty('--ground', cv('ground'));
     style.setProperty('--grid', cv('grid'));
@@ -885,7 +893,7 @@
     const ramp = Array.from(String(CFG.ramp).replace(/\s/g, '')).slice(0, 40);
     if (!ramp.length) ramp.push('.');
     const glyphCount = glyphTiles.length;
-    const bucket = Math.floor(5 * time);
+    const bucket = Math.floor((calm() ? 0.5 : 5) * time);
 
     for (let r = Math.max(1, mny - 3); r <= Math.min(rows - 2, mxy + 3); r++) {
       for (let c = Math.max(1, mnx - 3); c <= Math.min(cols - 2, mxx + 3); c++) {
@@ -979,15 +987,26 @@
   const params = new URLSearchParams(location.search);
   let hudOn = params.has('debug') || params.has('hud') || location.hash.includes('debug');
   hud.hidden = !hudOn;
+  // Nothing runs while nobody can see the pond: hidden tab, Code view, or
+  // scrolled out of view. Pause (button or k) holds the last frame.
+  let offscreen = false, paused = false, lastPausedDraw = 0;
+  if (window.IntersectionObserver) {
+    new IntersectionObserver((entries) => { offscreen = !entries[entries.length - 1].isIntersecting; }).observe(pond);
+  }
   function frame(now) {
     requestAnimationFrame(frame);
-    if (document.hidden) { last = now; return; }
+    if (document.hidden || offscreen || pond.hidden) { last = now; return; }
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     fps = Math.round(1 / Math.max(dt, 0.001));
+    if (paused) {
+      // Still redraw a few times a second so panel edits show while paused.
+      if (now - lastPausedDraw > 200) { lastPausedDraw = now; drawnTiles = 0; draw(); }
+      return;
+    }
     drawnTiles = 0;
     if (!frozen) {
-      acc += dt;
+      acc += dt * (calm() ? CALM_TIME : 1);
       let steps = 0;
       while (acc >= 1 / 60 && steps < 4) { step(1 / 60); acc -= 1 / 60; steps++; }
       if (steps === 4) acc = 0;
@@ -997,7 +1016,7 @@
     if (hudOn && now - hudLast > 400) {
       hudLast = now;
       hud.textContent = [
-        'SHOAL  ' + (frozen ? 'FROZEN' : 'LIVE'),
+        'SUMI   ' + (frozen ? 'FROZEN' : paused ? 'PAUSED' : 'LIVE') + (calm() ? ' CALM' : ''),
         'fps    ' + fps,
         'time   ' + time.toFixed(1) + 's',
         'koi    ' + koi.length,
@@ -1049,7 +1068,7 @@
     void card.offsetWidth;
     card.classList.add('sending');
     const pr = pond.getBoundingClientRect(), cr = card.getBoundingClientRect();
-    ripples.push({ x: cr.left - pr.left + cr.width / 2, y: cr.top - pr.top + cr.height / 2,
+    if (!calm()) ripples.push({ x: cr.left - pr.left + cr.width / 2, y: cr.top - pr.top + cr.height / 2,
       radius: 0, age: 0, seed: Math.round(Math.random() * 999), hit: new Set() });
     lastTyping = time;
     if (callbacks.onAsk) callbacks.onAsk(text);
@@ -1170,7 +1189,7 @@
       if (d < (k.S || S) * 0.55 && d < best) { best = d; hit = k; }
     });
     if (hit) { selectCreature(hit); return; }
-    if (!CFG.ripple) return;
+    if (!CFG.ripple || calm()) return;
     ripples.push({ x: px, y: py, radius: 0, age: 0, seed: Math.round(Math.random() * 999), hit: new Set() });
   });
   function selectCreature(k) {
@@ -1224,6 +1243,24 @@
     setTimeout(() => { b.textContent = old; }, 1400);
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (CFG.appearance === 'auto') applyPage(); });
+  reduceMQ.addEventListener('change', () => { if (CFG.motion === 'auto') applyPage(); });
+
+  const pauseBtn = document.getElementById('pauseBtn');
+  function setPaused(v) {
+    paused = !!v;
+    pauseBtn.setAttribute('aria-pressed', String(paused));
+    pauseBtn.textContent = paused ? 'Play' : 'Pause';
+    pond.classList.toggle('paused', paused);
+    if (!paused) last = performance.now();
+  }
+  pauseBtn.addEventListener('click', () => setPaused(!paused));
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (e.key === 'k' && !e.metaKey && !e.ctrlKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(tag) && !(e.target && e.target.isContentEditable)) {
+      e.preventDefault();
+      setPaused(!paused);
+    }
+  });
 
   window.__shoal = {
     CFG, KNOBS, PRESETS,
@@ -1236,6 +1273,9 @@
     },
     debug: {
       freeze(v) { frozen = !!v; },
+      pause(v) { setPaused(v); },
+      get paused() { return paused; },
+      get calm() { return calm(); },
       step(seconds) {
         const n = Math.round(seconds * 60);
         for (let i = 0; i < n; i++) step(1 / 60);

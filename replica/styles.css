@@ -59,6 +59,8 @@ body {
 .tab.on { background: #f2f2f0; color: #111; }
 .share { font: inherit; font-size: 11px; color: #9a9a96; border: 1px solid #2a2a2a; border-radius: 8px; padding: 6px 12px; }
 .share:hover { color: #fff; border-color: #444; }
+.top-actions { display: flex; gap: 8px; }
+.share[aria-pressed="true"] { color: #fff; border-color: #555; }
 
 .codeview {
   grid-column: 1; background: #131313; border: 1px solid #282828; border-radius: 16px;
@@ -234,3 +236,9 @@ body[data-appearance="dark"] .send { background: rgba(255,255,255,.04); }
   .params { max-height: none; }
   .topnote { display: none; }
 }
+
+/* Calm motion: system reduced-motion (Motion = auto) or Motion = calm. */
+.pond.paused .caustics { animation-play-state: paused; }
+body.calm .caustics { animation: none; }
+body.calm .card.sending { animation: none; }
+body.calm .chip:hover, body.calm .send:hover, body.calm .send:active { transform: none; }
