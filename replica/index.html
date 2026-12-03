@@ -12,8 +12,8 @@
   <header class="topbar">
     <span class="brand">Sumi <span class="slash">/</span> <span class="brand-sub">pond</span></span>
     <div class="tabs">
-      <button class="tab on" id="tabPreview">Preview</button>
-      <button class="tab" id="tabCode">Code</button>
+      <button class="tab on" id="tabPreview" aria-pressed="true">Preview</button>
+      <button class="tab" id="tabCode" aria-pressed="false">Code</button>
     </div>
     <div class="top-actions">
       <button class="share" id="pauseBtn" aria-pressed="false" title="Pause or play the pond (k)">Pause</button>
@@ -29,9 +29,10 @@
       <button class="copycode" id="copyCode">Copy code</button>
     </section>
     <div class="pond" id="pond">
-      <div class="caustics"></div>
-      <canvas id="sea"></canvas>
-      <div class="veil"></div>
+      <div class="caustics" aria-hidden="true"></div>
+      <canvas id="sea" aria-hidden="true"></canvas>
+      <p class="sr-only">Behind the question box, fish drawn from letters swim in a pond. They move aside while you type and shy away from the pointer.</p>
+      <div class="veil" aria-hidden="true"></div>
       <div class="hero">
         <h1>Ask the pond.</h1>
         <div class="card" id="card">
@@ -50,10 +51,10 @@
       </div>
     </div>
 
-    <aside class="params" id="params"></aside>
+    <aside class="params" id="params" aria-label="Parameters"></aside>
   </main>
 
-  <div class="hud" id="hud" hidden></div>
+  <div class="hud" id="hud" aria-hidden="true" hidden></div>
 
   <script src="app.js"></script>
 </body>

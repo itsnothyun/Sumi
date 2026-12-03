@@ -295,6 +295,7 @@
     const veil = document.querySelector('.veil');
     veil.style.opacity = String(CFG.veil);
     titleEl.textContent = CFG.heading;
+    prompt.setAttribute('aria-label', CFG.heading || 'Ask');
     titleEl.style.fontSize = CFG.headingSize + 'px';
     card.style.width = Math.min(CFG.boxWidth, W * 0.86) + 'px';
     prompt.placeholder = CFG.placeholder;
@@ -1094,10 +1095,17 @@
       title.textContent = name;
       panel.appendChild(title);
       groups[name].forEach((k) => {
-        const row = document.createElement('label');
+        // Form controls get a real <label for>; button groups are named by
+        // aria-labelledby so clicking the caption never presses a button.
+        const row = document.createElement('div');
         row.className = 'row' + (k.type === 'float' ? ' slider' : '');
         row.dataset.key = k.key;
-        const label = document.createElement('span');
+        const ctlId = 'knob-' + k.key;
+        const isControl = k.type === 'float' || k.type === 'text' || k.type === 'color';
+        const label = document.createElement(isControl ? 'label' : 'span');
+        label.className = 'row-label';
+        label.id = ctlId + '-label';
+        if (isControl) label.htmlFor = ctlId;
         label.textContent = k.label;
         let b = null;
         if (k.type === 'float') {
@@ -1135,32 +1143,44 @@
           });
         } else if (k.type === 'toggle') {
           input = document.createElement('button');
+          input.type = 'button';
           input.className = 'toggle' + (CFG[k.key] ? ' on' : '');
           input.textContent = CFG[k.key] ? 'on' : 'off';
+          input.setAttribute('aria-pressed', String(!!CFG[k.key]));
+          input.setAttribute('aria-labelledby', ctlId + '-label');
           input.addEventListener('click', () => {
             CFG[k.key] = !CFG[k.key];
             input.classList.toggle('on', CFG[k.key]);
+            input.setAttribute('aria-pressed', String(!!CFG[k.key]));
             input.textContent = CFG[k.key] ? 'on' : 'off';
             applyPage(); writeHash();
           });
         } else if (k.type === 'select') {
           input = document.createElement('div');
           input.className = 'seg';
+          input.setAttribute('role', 'group');
+          input.setAttribute('aria-labelledby', ctlId + '-label');
           k.options.forEach((opt) => {
-            const s = document.createElement('span');
+            const s = document.createElement('button');
+            s.type = 'button';
             s.textContent = opt;
             if (CFG[k.key] === opt) s.classList.add('on');
+            s.setAttribute('aria-pressed', String(CFG[k.key] === opt));
             s.addEventListener('click', () => {
               CFG[k.key] = opt;
-              Array.from(input.children).forEach((c) => c.classList.toggle('on', c === s));
+              Array.from(input.children).forEach((c) => { c.classList.toggle('on', c === s); c.setAttribute('aria-pressed', String(c === s)); });
               if (k.key === 'species' || k.key === 'scaleMode') { spawn(); resize(); }
               applyPage(); writeHash();
               buildPanel();
+              // The panel was rebuilt; keep keyboard focus on the chosen option.
+              const again = document.querySelector('.row[data-key="' + k.key + '"] .seg button.on');
+              if (again) again.focus();
             });
             input.appendChild(s);
           });
         }
         if (input && input.dataset) input.dataset.key = k.key;
+        if (isControl) input.id = ctlId;
         row.appendChild(input);
         panel.appendChild(row);
       });
@@ -1236,6 +1256,8 @@
     pond.hidden = on;
     document.getElementById('tabPreview').classList.toggle('on', !on);
     document.getElementById('tabCode').classList.toggle('on', on);
+    document.getElementById('tabPreview').setAttribute('aria-pressed', String(!on));
+    document.getElementById('tabCode').setAttribute('aria-pressed', String(on));
   }
   document.getElementById('tabPreview').addEventListener('click', () => showCode(false));
   document.getElementById('tabCode').addEventListener('click', () => showCode(true));
