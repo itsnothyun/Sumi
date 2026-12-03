@@ -117,6 +117,7 @@
   }
   const lum = (hex) => { const [r, g, b] = hex2rgb(hex); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
   const rgbStr = (hex) => hex2rgb(hex).join(', ');
+  const rgba = (hex, a) => 'rgba(' + rgbStr(hex) + ', ' + a.toFixed(3) + ')';
 
   function palette() {
     const d = darkMode();
@@ -211,6 +212,16 @@
         a.fillText(glyph, ox + tileW / 2, oy + tileH / 2 + 0.04 * fontSize * dpr);
       }
     };
+    const mark = (idx, ink, glyph, square) => {
+      const ox = (idx % atlasCols) * tileW, oy = Math.floor(idx / atlasCols) * tileH;
+      a.fillStyle = ink;
+      if (square) {
+        const s = (square === 2 ? 0.38 : 0.3) * tileW;
+        a.fillRect(ox + tileW / 2 - s / 2, oy + tileH / 2 - s / 2, s, s);
+      } else {
+        a.fillText(glyph, ox + tileW / 2, oy + tileH / 2 + 0.04 * fontSize * dpr);
+      }
+    };
     const pairs = [['.', '.'], [eye, eye], ['-', '-'], ['·', '·'], ['°', '°'], [null, null]];
     for (let t = 0; t < 16; t++) {
       const e = t / 15;
@@ -221,11 +232,12 @@
         const fg = lum(bg) > 0.55 ? mixHex(bg, P.black, 0.45) : mixHex(bg, P.white, 0.62);
         for (let g = 0; g < nG; g++) put((t * 24 + p) * nG + g, bg, fg, glyphTiles[g]);
       }
-      const sp = mixHex(P.low, P.speck, 0.3 + 0.7 * e);
-      const wk = mixHex(P.low, P.wake, 0.25 + 0.75 * e);
+      // Specks, wake, bubbles and ripples are marks on open water: ink only, no cell fill.
+      const sp = rgba(P.speck, 0.3 + 0.7 * e);
+      const wk = rgba(P.wake, 0.25 + 0.75 * e);
       for (let s = 1; s <= 6; s++) for (let v = 0; v < 2; v++) {
         const colr = (s === 3 || s === 6) ? wk : sp;
-        put(16 * 24 * nG + t * 12 + (s - 1) * 2 + v, colr, colr, pairs[s - 1][v], s === 6 ? v + 1 : 0);
+        mark(16 * 24 * nG + t * 12 + (s - 1) * 2 + v, colr, pairs[s - 1][v], s === 6 ? v + 1 : 0);
       }
     }
     if (atlasBitmap) { if (atlasBitmap.close) atlasBitmap.close(); atlasBitmap = null; }
@@ -724,8 +736,11 @@
       const eyeT = ({ koi: 0.065, shark: 0.05, orca: 0.09, manta: 0.08, turtle: 0.08, jelly: -1 })[k.species] ?? 0.065;
       const eyeA = k.species === 'shark' ? 0.05 : k.species === 'manta' ? 0.12 : k.species === 'turtle' ? 0.06 : 0.07;
       const lat = k.species === 'manta' ? 0.92 : k.species === 'turtle' ? 0.65 : 0.45;
-      const latStep = k.species === 'manta' ? 0.05 : 0.03;
-      for (let s = -0.03 * kS; s <= 1.07 * kS; s += 4) {
+      // Sample every half cell, the density the coverage normaliser below assumes;
+      // sparser sampling leaves cells under the edge threshold and breaks bodies apart.
+      const stepPx = 0.5 * Math.min(CW, CH);
+      const latStep = stepPx / kS;
+      for (let s = -0.03 * kS; s <= 1.07 * kS; s += stepPx) {
         const t = s / kS;
         const sp = spineAt(k.hist, Math.max(0, s));
         for (let a = -lat; a <= lat + 0.001; a += latStep) {
@@ -808,9 +823,11 @@
         let gi;
         if (eyeFlag[i]) gi = glyphCount - 1;
         else {
-          const raw = Math.pow(b, 1.5) * (glyphCount - 1)
+          // The last atlas glyph is the eye; the body ramp stops one short of it.
+          const rampTop = Math.max(0, glyphCount - 2);
+          const raw = Math.pow(b, 1.5) * rampTop
             + (hash32(c * 73856093 ^ r * 83492791 ^ (bucket + (i % 7))) - 0.5) * CFG.shimmer * 2.4;
-          gi = clamp(Math.round(raw), 0, glyphCount - 1);
+          gi = clamp(Math.round(raw), 0, rampTop);
         }
         const pi = pal[i] || 0;
         tile(c, r, tone, pi, gi, 0, 0);
