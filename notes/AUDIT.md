@@ -48,12 +48,14 @@ as plain CSS.
 - Wake marks trail behind the tail and bubbles rise from the head; click ripples expand at about
   460 px/s for about 2 s as a speckled band.
 
-## Parameters we matched
+## Parameters we matched first
 
 Cell 8 px, cell height ratio 1.5, gap 1, roundness 1, letter size 0.78, mist 0.55, five koi, seed 7,
 light angle 315°, body depth 0.4, edge threshold 0.14, relief 0.78, fringe 0.32, shimmer 0.14,
 grain 0.06, wake 0.8 (lasting 3.2 s), bubbles 0.5, room around the words 70 px, pointer shyness
 120 px, ripple speed 460 px/s.
+
+Since 2026-12-04 the defaults in `replica/app.js` are retuned to our own look (for example 9 px cells at 1.4 tallness, our own glyph ramp, light from 300°), and every control is named in our own words.
 
 ## What our rebuild adds
 
