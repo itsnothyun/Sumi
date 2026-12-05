@@ -1,6 +1,11 @@
 <p align="center">
-  <img src="docs/brand/header.png" width="640" alt="Sumi: icon and dot-matrix name">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/mark-dark.svg">
+    <img src="docs/brand/mark-light.svg" width="160" alt="Sumi icon">
+  </picture>
 </p>
+
+<h1 align="center">Sumi</h1>
 
 <p align="center">A pond of fish drawn in letters that swim around the page and make room while you type.</p>
 
@@ -50,7 +55,7 @@ Add `?debug` to the URL (or press Ctrl+Shift+D) for the HUD.
 | `notes/AUDIT.md` | Our written analysis of how a letter-drawn pond works, with the parameters we matched |
 | `docs/screenshots/` | Screenshots of the current version |
 | `notes/enhance-2026-12-03/` | Screenshots from the enhancement pass |
-| `docs/brand/` | Icon masters (`symbol.svg`, `icon.svg`, `icon-full-bleed.svg`), `icon.png` (1024), `header.png`, `concepts.png` (the three concepts and why one was chosen) and `explorations/` (earlier image-model sketches) |
+| `docs/brand/` | Icon masters (`symbol.svg`, `icon.svg`, `icon-full-bleed.svg`), `icon.png` (1024), `mark-light.svg` and `mark-dark.svg` (README header), `concepts.png` (the three concepts and why one was chosen) and `explorations/` (earlier image-model sketches) |
 
 ## Credits and licences
 
